@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo Premium con Panel VIP</title>
+    <!-- Tailwind CSS para diseño moderno en Android -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body { background-color: #0b0b0c; color: #e1e1e6; font-family: sans-serif; }
+        .text-gold { color: #d4af37; text-shadow: 0 0 8px rgba(212, 175, 55, 0.4); }
+        .border-gold { border-color: #d4af37; }
+        .bg-gold { background-color: #d4af37; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="p-4 md:p-6 pb-24">
+
+    <!-- BARRA SUPERIOR (HEADER) -->
+    <header class="flex justify-between items-center border-b border-zinc-800 pb-4 mb-6">
+        <div>
+            <h1 class="text-xl md:text-2xl font-black tracking-wide text-white">🛍️ MI TIENDA</h1>
+            <p class="text-xs text-gray-400">Catálogo de Productos</p>
+        </div>
+        
+        <!-- Botón VIP Dorado -->
+        <button id="btn-vip" onclick="abrirLoginVIP()" class="text-gold font-black border border-gold hover:bg-zinc-900 px-4 py-2 rounded-lg text-sm tracking-wider transition cursor-pointer">
+            👑 VIP
+        </button>
+    </header>
+
+    <!-- ZONA VIP / PANEL DE ADMINISTRADOR MEJORADO -->
+    <div id="banner-admin" class="hidden bg-zinc-900 border border-zinc-800 p-4 md:p-6 rounded-2xl mb-8 shadow-2xl">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-zinc-800 pb-4 mb-4">
+            <div>
+                <p class="font-black text-base text-emerald-400 tracking-wide">🛡️ PANEL DE CONTROL VIP ADMINISTRADOR</p>
+                <p class="text-xs text-gray-400">Gestiona tus productos, añade nuevos cuadros, edita precios o actualiza tu QR.</p>
+            </div>
+            <button onclick="cerrarSesionAdmin()" class="w-full md:w-auto bg-zinc-800 hover:bg-zinc-700 text-gray-300 font-bold text-xs py-2 px-4 rounded-xl transition cursor-pointer text-center">
+                Salir del Panel VIP
+            </button>
+        </div>
+
+        <!-- ACCIONES RÁPIDAS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+            <button onclick="abrirFormulario()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-900 font-black text-sm py-3 px-4 rounded-xl transition cursor-pointer text-center flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/20">
+                ➕ Añadir Nuevo Producto / Cuadro
+            </button>
+            <button onclick="abrirConfigPagos()" class="bg-purple-600 hover:bg-purple-700 text-white font-black text-sm py-3 px-4 rounded-xl transition cursor-pointer text-center flex items-center justify-center gap-2 shadow-lg shadow-purple-950/20">
+                ⚙️ Configurar QR de Yape y WhatsApp
+            </button>
+        </div>
+
+        <!-- LISTA INTERNA PARA ADMINISTRAR (AÑADIR, EDITAR, ELIMINAR DIRECTO) -->
+        <div>
+            <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Lista Actual de Inventario</p>
+            <div id="lista-admin-productos" class="space-y-2 max-h-64 overflow-y-auto pr-1 no-scrollbar">
+                <!-- Se llena dinámicamente con los productos listos para editar o borrar -->
+            </div>
+        </div>
+    </div>
+
+    <!-- SECCIÓN PÚBLICA: CUADRÍCULA DE PRODUCTOS PARA CLIENTES -->
+    <div id="titulo-catalogo" class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4">Catálogo de Productos Disponibles</div>
+    <main id="contenedor-productos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Las tarjetas creadas por el admin aparecen aquí -->
+    </main>
+
+    <!-- BARRA FLOTANTE DEL CARRITO -->
+    <div id="barra-carrito" class="hidden fixed bottom-4 left-4 right-4 bg-zinc-900/90 backdrop-blur-md border border-zinc-800 p-4 rounded-xl shadow-2xl flex justify-between items-center z-40 max-w-xl mx-auto">
+        <div>
+            <p id="carrito-cantidad" class="text-sm font-bold text-white">0 artículos seleccionados</p>
+            <p id="carrito-total" class="text-xs text-emerald-400 font-semibold">Total: $0.00</p>
+        </div>
+        <button onclick="abrirCheckout()" class="bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-bold text-sm py-2.5 px-5 rounded-xl transition shadow-lg cursor-pointer flex items-center gap-2">
+            🚀 Ver Carrito y Pagar
+        </button>
+    </div>
+
+
+    <!-- ================= MODALES ================= -->
+
+    <!-- 1. MODAL LOGIN CONTRASEÑA VIP -->
+    <div id="modal-login" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl w-full max-w-sm shadow-2xl">
+            <h3 class="text-lg font-bold text-gold mb-2 flex items-center gap-2">👑 Acceso Privado VIP</h3>
+            <p class="text-xs text-gray-400 mb-4">Introduce la clave maestra para activar el Panel de Administrador.</p>
+            
+            <input type="password" id="input-password" placeholder="Escribe la contraseña aquí..." class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-gold mb-2">
+            <p id="error-password" class="hidden text-red-400 text-xs font-semibold mb-3">❌ Contraseña inválida</p>
+            
+            <div class="flex gap-2 mt-4">
+                <button onclick="cerrarModal('modal-login')" class="bg-zinc-800 hover:bg-zinc-700 text-gray-300 font-medium text-sm py-2 px-4 rounded-lg flex-1 transition cursor-pointer">Cancelar</button>
+                <button onclick="verificarPassword()" class="bg-gold hover:bg-yellow-600 text-slate-950 font-bold text-sm py-2 px-4 rounded-lg flex-1 transition cursor-pointer">Ingresar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. MODAL FORMULARIO (PANEL ADMIN PARA AGREGAR O EDITAR CUADROS) -->
+    <div id="modal-formulario" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl w-full max-w-md shadow-2xl max-h-[90vh] overflow-y-auto">
+            <h3 id="form-titulo" class="text-lg font-bold text-white mb-4">Añadir Nuevo Producto</h3>
+            <input type="hidden" id="prod-id">
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 mb-1">Nombre del Artículo / Cuadro</label>
+                    <input type="text" id="prod-nombre" placeholder="Ej: Blusa Elegante o Cuadro Minimalista" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-500">
+                </div>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 mb-1">Precio ($)</label>
+                        <input type="number" step="0.01" id="prod-precio" placeholder="0.00" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 mb-1">Categoría</label>
+                        <input type="text" id="prod-categoria" placeholder="Ej: Ropa, Cuadros" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 mb-1">Foto del Producto</label>
+                    <input type="file" id="prod-foto-file" accept="image/*" onchange="procesarFotoGaleria(event)" class="hidden">
+                    <div class="flex flex-col gap-3">
+                        <button onclick="document.getElementById('prod-foto-file').click()" class="w-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold py-3 px-4 rounded-xl text-gray-200 transition cursor-pointer text-center">
+                            📸 Seleccionar Foto desde Celular
+                        </button>
+                        <span id="foto-estado" class="text-xs text-gray-500 truncate text-center">Ninguna foto seleccionada</span>
+                    </div>
+                    <div class="flex justify-center mt-2">
+                        <img id="foto-preview" class="hidden w-24 h-24 object-cover rounded-xl border-2 border-emerald-500 shadow-md">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-2 mt-6 border-t border-zinc-800 pt-4">
+                <button onclick="cerrarModal('modal-formulario')" class="bg-zinc-800 hover:bg-zinc-700 text-gray-300 font-medium text-sm py-2 px-4 rounded-lg flex-1 transition cursor-pointer">Cancelar</button>
+                <button onclick="guardarProducto()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-sm py-2 px-4 rounded-lg flex-1 transition shadow-lg cursor-pointer">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. MODAL CONFIGURACIÓN DE PAGO (EDITAR QR DE YAPE) -->
+    <div id="modal-config-pagos" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl w-full max-w-md shadow-2xl">
+            <h3 class="text-lg font-bold text-amber-400 mb-2 flex items-center gap-2">⚙️ Configurar QR de Yape</h3>
+            <p class="text-xs text-gray-400 mb-4">Sube la foto de tu QR de Yape y tu número para recibir capturas.</p>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 mb-1">Número de WhatsApp (Ej: 51999888777)</label>
+                    <input type="text" id="config-whatsapp" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-amber-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 mb-1">Foto del Código QR</label>
+                    <input type="file" id="pago-qr-file" accept="image/*" onchange="procesarQrYape(event)" class="hidden">
+                    <button onclick="document.getElementById('pago-qr-file').click()" class="w-full bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-bold py-3 px-4 rounded-xl text-gray-200 transition cursor-pointer text-center">
+                        📱 Seleccionar QR desde Galería
+                    </button>
+                    
+                    <div class="flex flex-col items-center mt-3">
+                        <span id="qr-estado" class="text-xs text-gray-400 mb-2">QR guardado en el sistema</span>
+                        <img id="qr-preview" class="w-32 h-32 object-contain rounded-xl border border-zinc-700 bg-white p-1">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-2 mt-6 border-t border-zinc-800 pt-4">
+                <button onclick="cerrarModal('modal-config-pagos')" class="bg-zinc-800 hover:bg-zinc-700 text-gray-300 font-medium text-sm py-2 px-4 rounded-lg flex-1 transition cursor-pointer">Cancelar</button>
+                <button onclick="guardarConfigPagos()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm py-2 px-4 rounded-lg flex-1 transition shadow-lg cursor-pointer">Guardar QR y Datos</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. MODAL CHECKOUT / VENTANA DE PAGO (SOLO YAPE CON VERIFICACIÓN) -->
+    <div id="modal-checkout" class="hidden fixed inset-0 bg-black/85 backdrop-blur-md flex items-center justify-center p-0 sm:p-4 z-50">
+        <div class="bg-[#0f0f11] w-full sm:max-w-md h-full sm:h-auto sm:max-h-[92vh] sm:rounded-2xl flex flex-col overflow-hidden shadow-2xl text-zinc-300">
+            
+            <div class="p-4 border-b border-zinc-800 flex justify-between items-center bg-[#0f0f11]">
+                <div>
+                    <h3 class="text-lg font-black text-white tracking-wide">PAGAR CON YAPE</h3>
+                    <p class="text-[11px] text-gray-500">Sigue los pasos para completar tu orden</p>
+                </div>
+                <button onclick="cerrarModal('modal-checkout')" class="text-gray-400 hover:text-white p-1 text-xl cursor-pointer">&times;</button>
+            </div>
+
+            <div class="p-4 flex-1 overflow-y-auto space-y-4 no-scrollbar">
+                <!-- Resumen del Pedido -->
+                <div class="bg-[#161619] border border-zinc-800/60 rounded-xl p-3 space-y-2">
+                    <p class="text-[11px] font-bold tracking-wider text-gray-400 uppercase mb-1">Tu Pedido</p>
+                    <div id="lista-items-checkout" class="space-y-3 divide-y divide-zinc-800">
+                        <!-- Items elegidos -->
+                    </div>
+                </div>
+
+                <!-- Contenedor Único de Yape -->
+                <div class="bg-[#131316] border border-zinc-800/80 rounded-xl p-4 text-center space-y-3">
+                    <div class="bg-purple-950/40 border border-purple-500/30 text-purple-300 p-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-2">
+                        📱 Escanea el QR para Yapear
+                    </div>
+                    
+                    <p class="text-xs text-zinc-400">Escanea o mantén presionado para guardar el QR en tu celular:</p>
+
+                    <!-- Imagen Dinámica del QR subido por el admin -->
+                    <div class="mx-auto w-52 h-52 bg-white rounded-xl p-2 flex items-center justify-center border border-purple-900/40 shadow-2xl">
+                        <img id="cliente-qr-yape" src="" alt="Código QR de Yape" class="max-w-full max-h-full object-contain rounded-lg">
+                    </div>
+
+                    <div class="bg-amber-500/10 border border-amber-500/30 text-amber-400 p-2.5 rounded-lg text-[11px] font-bold">
+                        ⚠️ IMPORTANTE: Toma una captura de pantalla al terminar tu Yapeo.
+                    </div>
+
+                    <!-- CASILLA DE VERIFICACIÓN -->
+                    <div class="bg-zinc-900 border border-zinc-800 p-3 rounded-xl flex items-center justify-center gap-3 mt-2 select-none cursor-pointer">
+                        <input type="checkbox" id="chk-ya-yapee" onchange="controlarBotonContinuar()" class="w-5 h-5 accent-purple-500 rounded border-zinc-700 cursor-pointer">
+                        <label for="chk-ya-yapee" class="text-xs font-bold text-white cursor-pointer">Ya realicé el pago por Yape</label>
+                    </div>
+                    
+                    <p class="text-[11px] text-gray-500">Al pulsar 'Continuar', se abrirá tu WhatsApp para enviar la captura del pago al vendedor.</p>
+                </div>
+
+                <div class="border-t border-zinc-800 pt-2 text-xs text-gray-400">
+                    <div class="flex justify-between"><p>Subtotal</p><p id="checkout-subtotal">$0.00</p></div>
+                </div>
+            </div>
+
+            <!-- FOOTER DE PAGO DINÁMICO -->
+            <div class="p-4 bg-[#111113] border-t border-zinc-800 flex items-center justify-between gap-4">
+                <div>
+                    <p class="text-[10px] text-gray-500 font-bold uppercase">Total a yapear</p>
+                    <p id="checkout-total-footer" class="text-lg font-black text-purple-400">$0.00</p>
+                </div>
+                <button id="btn-finalizar-pago" onclick="procesarPagoFinal()" class="hidden flex-1 bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm py-3 px-4 rounded-xl transition cursor-pointer text-center shadow-lg shadow-purple-950/50">
+                    Continuar
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ================= SCRIPT LOGICA OPERATIVA INTEGRADA ================= -->
+    <script>
+        const PASSWORD_VIP = "X4v-nR5t-Kp8W";
+        let esAdmin = false;
+        let carrito = [];
+        let imagenBase64Temporal = "";
+        let qrBase64Temporal = "";
+
+        const configPredeterminada = {
+            whatsapp: "51999888777",
+            qrYape: "23235.jpg" 
+        };
+
+        let configPagos = JSON.parse(localStorage.getItem('config_pagos_tienda')) || configPredeterminada;
+
+        const productosIniciales = [
+            { id: "1", nombre: "Perfume Ébano Místico 100ml", precio: "55.00", categoria: "Perfumes", foto: "https://images.unsplash.com/photo-1541643600914-78b084683601?w=400" },
+            { id: "2", nombre: "Cuadro Elegante Abstracto", precio: "85.00", categoria: "Cuadros", foto: "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=400" }
+        ];
+        let listaProductos = JSON.parse(localStorage.getItem('productos_tienda')) || productosIniciales;
+
+        // Renderizar pantalla completa al cargar
+        actualizarPantalla();
+
+        function abrirLoginVIP() {
+            document.getElementById('input-password').value = "";
+            document.getElementById('error-password').classList.add('hidden');
+            document.getElementById('modal-login').classList.remove('hidden');
+        }
+
+        function verificarPassword() {
+            const passIntroducida = document.getElementById('input-password').value;
+            if(passIntroducida === PASSWORD_VIP) {
+                esAdmin = true;
+                cerrarModal('modal-login');
+                document.getElementById('banner-admin').classList.remove('hidden');
+                document.getElementById('btn-vip').classList.add('hidden');
+                document.getElementById('titulo-catalogo').innerText = "Vista previa del Catálogo (Modo Cliente)";
+                carrito = [];
+                actualizarBarraCarrito();
+                actualizarPantalla();
+            } else {
+                document.getElementById('error-password').classList.remove('hidden');
+            }
+        }
+
+        function cerrarSesionAdmin() {
+            esAdmin = false;
+            document.getElementById('banner-admin').classList.add('hidden');
+            document.getElementById('btn-vip').classList.remove('hidden');
+            document.getElementById('titulo-catalogo').innerText = "Catálogo de Productos Disponibles";
+            actualizarPantalla();
+        }
+
+        function abrirConfigPagos() {
+            document.getElementById('config-whatsapp').value = configPagos.whatsapp;
+            document.getElementById('qr-preview').src = configPagos.qrYape;
+            qrBase64Temporal = ""; 
+            document.getElementById('modal-config-pagos').classList.remove('hidden');
+        }
+
+        function procesarQrYape(event) {
+            const archivo = event.target.files[0];
+            if (archivo) {
+                document.getElementById('qr-estado').innerText = "Nuevo QR cargado listo";
+                const lector = new FileReader();
+                lector.onload = function(e) {
+                    qrBase64Temporal = e.target.result;
+                    document.getElementById('qr-preview').src = qrBase64Temporal;
+                };
+                lector.readAsDataURL(archivo);
+            }
+        }
+
+        function guardarConfigPagos() {
+            const nuevoWhasapp = document.getElementById('config-whatsapp').value.trim();
+            if(!nuevoWhasapp) {
+                alert("Por favor introduce tu número de WhatsApp.");
+                return;
+            }
+            configPagos.whatsapp = nuevoWhasapp;
+            if(qrBase64Temporal !== "") {
+                configPagos.qrYape = qrBase64Temporal;
+            }
+
+            localStorage.setItem('config_pagos_tienda', JSON.stringify(configPagos));
+            cerrarModal('modal-config-pagos');
+            alert("¡QR de Yape y WhatsApp guardados con éxito!");
+        }
+
+        function procesarFotoGaleria(event) {
+            const archivo = event.target.files[0];
+            if (archivo) {
+                document.getElementById('foto-estado').innerText = "Foto cargada correctamente";
+                const lector = new FileReader();
+                lector.onload = function(e) {
+                    imagenBase64Temporal = e.target.result;
+                    const preview = document.getElementById('foto-preview');
+                    preview.src = imagenBase64Temporal;
+                    preview.classList.remove('hidden');
+                };
+                lector.readAsDataURL(archivo);
+            }
+        }
+
+        function agregarAlCarrito(id) {
+            const prod = listaProductos.find(p => p.id === id);
+            if (!prod) return;
+
+            const itemExiste = carrito.find(item => item.id === id);
+            if (itemExiste) {
+                itemExiste.cantidad++;
+            } else {
+                carrito.push({ ...prod, font: 1, cantidad: 1 });
+            }
+            actualizarBarraCarrito();
+        }
+
+        function actualizarBarraCarrito() {
+            const barra = document.getElementById('barra-carrito');
+            if (carrito.length === 0 || esAdmin) {
+                barra.classList.add('hidden');
+                return;
+            }
+            const totalArticulos = carrito.reduce((acc, item) => acc + item.cantidad, 0);
+            const precioTotal = carrito.reduce((acc, item) => acc + (parseFloat(item.precio) * item.cantidad), 0).toFixed(2);
+            document.getElementById('carrito-cantidad').innerText = `${totalArticulos} artículos seleccionados`;
+            document.getElementById('carrito-total').innerText = `Total: $${precioTotal}`;
+            barra.classList.remove('hidden');
+        }
+
+        function abrirCheckout() {
+            const contenedorItems = document.getElementById('lista-items-checkout');
+            contenedorItems.innerHTML = "";
+            let precioTotal = 0;
+
+            carrito.forEach(item => {
+                const subtotalItem = (parseFloat(item.precio) * item.cantidad).toFixed(2);
+                precioTotal += parseFloat(subtotalItem);
+                contenedorItems.innerHTML += `
+                    <div class="flex items-center gap-3 py-2">
+                        <img src="${item.foto}" class="w-10 h-10 object-cover rounded-lg">
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs font-bold text-white truncate">${item.nombre}</p>
+                            <p class="text-[10px] text-zinc-500">Cant: ${item.cantidad}</p>
+                        </div>
+                        <p class="text-xs font-black text-white">$${subtotalItem}</p>
+                    </div>
+                `;
+            });
+
+            document.getElementById('checkout-subtotal').innerText = `$${precioTotal.toFixed(2)}`;
+            document.getElementById('checkout-total-footer').innerText = `$${precioTotal.toFixed(2)}`;
+            
+            document.getElementById('chk-ya-yapee').checked = false;
+            document.getElementById('btn-finalizar-pago').classList.add('hidden');
+
+            document.getElementById('cliente-qr-yape').src = configPagos.qrYape;
+            document.getElementById('modal-checkout').classList.remove('hidden');
+        }
+
+        function controlarBotonContinuar() {
+            const casillaYapeo = document.getElementById('chk-ya-yapee');
+            const botonContinuar = document.getElementById('btn-finalizar-pago');
+
+            if (casillaYapeo.checked) {
+                botonContinuar.classList.remove('hidden');
+            } else {
+                botonContinuar.classList.add('hidden');
+            }
+        }
+
+        /* --- SOLUCIÓN ERROR DE ENLACE USANDO WA.ME --- */
+        function procesarPagoFinal() {
+            let detalleProductos = "";
+            let precioTotal = 0;
+
+            carrito.forEach(item => {
+                const subtotal = (parseFloat(item.precio) * item.cantidad).toFixed(2);
+                precioTotal += parseFloat(subtotal);
+                detalleProductos += `\n- ${item.nombre} (Cant: ${item.cantidad})`;
+            });
+
+            const textoMensaje = `¡Hola! He realizado un pedido en la tienda.\n\n*Productos:*${detalleProductos}\n\n*Monto Total:* $${precioTotal.toFixed(2)}\n\nMétodo: *YAPE*\n\n*Ya he yapeado.* Aquí te dejo la captura del pago 👇`;
+            
+            // Link universal seguro para navegadores internos de Android
+            const enlaceWhatsApp = `https://wa.me/${configPagos.whatsapp}?text=${encodeURIComponent(textoMensaje)}`;
+            
+            alert("Redirigiendo a WhatsApp... ¡Recuerda adjuntar la captura de tu Yape!");
+            window.open(enlaceWhatsApp, '_blank');
+            
+            carrito = [];
+            actualizarBarraCarrito();
+            cerrarModal('modal-checkout');
+        }
+
+        /* --- ACTUALIZACIÓN DE PANTALLA CON LISTA INTERNA VIP --- */
+        function actualizarPantalla() {
+            localStorage.setItem('productos_tienda', JSON.stringify(listaProductos));
+            
+            // 1. RENDERIZAR CUADRÍCULA PÚBLICA PARA CLIENTES
+            const contenedorClientes = document.getElementById('contenedor-productos');
+            contenedorClientes.innerHTML = "";
+
+            listaProductos.forEach(p => {
+                contenedorClientes.innerHTML += `
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden p-4 flex flex-col justify-between">
+                        <img src="${p.foto}" class="w-full h-44 object-cover rounded-lg mb-3">
+                        <div>
+                            <span class="text-[10px] font-bold text-purple-400 uppercase tracking-wider">${p.categoria || "General"}</span>
+                            <h2 class="text-sm font-bold text-white line-clamp-2 mt-0.5">${p.nombre}</h2>
+                            <div class="text-lg font-black text-white mt-1">$${p.precio}</div>
+                            ${esAdmin ? `<p class="text-[11px] text-zinc-500 mt-3 italic text-center">Para modificar, usa la lista de inventario de arriba</p>` : `<button onclick="agregarAlCarrito('${p.id}')" class="w-full bg-zinc-800 hover:bg-purple-600 text-white font-bold text-xs py-2.5 rounded-xl mt-4 transition cursor-pointer">🛍️ Comprar / Agregar</button>`}
+                        </div>
+                    </div>
+                `;
+            });
+
+            // 2. RENDERIZAR LISTA INTERNA EXCLUSIVA DEL PANEL VIP
+            const contenedorAdmin = document.getElementById('lista-admin-productos');
+            contenedorAdmin.innerHTML = "";
+
+            if(listaProductos.length === 0) {
+                contenedorAdmin.innerHTML = `<p class="text-xs text-zinc-600 py-2">No hay productos guardados. ¡Agrega uno nuevo arriba!</p>`;
+            }
+
+            listaProductos.forEach(p => {
+                contenedorAdmin.innerHTML += `
+                    <div class="bg-zinc-950 border border-zinc-800 p-2.5 rounded-xl flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <img src="${p.foto}" class="w-10 h-10 object-cover rounded-lg border border-zinc-800 flex-shrink-0">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-white truncate">${p.nombre}</p>
+                                <p class="text-[11px] text-emerald-400 font-semibold">$${p.precio} <span class="text-gray-500 text-[10px] font-normal">(${p.categoria})</span></p>
+                            </div>
+                        </div>
+                        <div class="flex gap-1 flex-shrink-0">
+                            <button onclick="editarProducto('${p.id}')" class="bg-zinc-800 hover:bg-zinc-700 text-gray-200 text-xs font-bold px-3 py-2 rounded-lg transition cursor-pointer">✏️ Editar</button>
+                            <button onclick="eliminarProducto('${p.id}')" class="bg-red-950/50 hover:bg-red-900/60 text-red-400 text-xs font-bold px-3 py-2 rounded-lg transition cursor-pointer">🗑️ Borrar</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function abrirFormulario() {
+            document.getElementById('form-titulo').innerText = "Añadir Nuevo Producto / Cuadro";
+            document.getElementById('prod-id').value = "";
+            document.getElementById('prod-nombre').value = "";
+            document.getElementById('prod-precio').value = "";
+            document.getElementById('prod-categoria').value = "";
+            document.getElementById('prod-foto-file').value = "";
+            document.getElementById('foto-estado').innerText = "Ninguna foto seleccionada";
+            document.getElementById('foto-preview').classList.add('hidden');
+            imagenBase64Temporal = "";
+            document.getElementById('modal-formulario').classList.remove('hidden');
+        }
+
+        function guardarProducto() {
+            const id = document.getElementById('prod-id').value;
+            const nombre = document.getElementById('prod-nombre').value.trim();
+            const precio = parseFloat(document.getElementById('prod-precio').value).toFixed(2);
+            const categoria = document.getElementById('prod-categoria').value.trim() || "General";
+
+            if(!nombre || isNaN(precio)) {
+                alert("Por favor completa el nombre y el precio.");
+                return;
+            }
+
+            if(id) {
+                // Modo Editar
+                const index = listaProductos.findIndex(p => p.id === id);
+                if(index !== -1) {
+                    listaProductos[index].nombre = nombre;
+                    listaProductos[index].precio = precio;
+                    listaProductos[index].categoria = categoria;
+                    if(imagenBase64Temporal !== "") listaProductos[index].foto = imagenBase64Temporal;
+                }
+            } else {
+                // Modo Añadir Nuevo
+                const fotoFinal = imagenBase64Temporal !== "" ? imagenBase64Temporal : "https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=400";
+                listaProductos.push({ id: Date.now().toString(), nombre, precio, categoria, foto: fotoFinal });
+            }
+
+            cerrarModal('modal-formulario');
+            actualizarPantalla();
+        }
+
+        function editarProducto(id) {
+            const p = listaProductos.find(prod => prod.id === id);
+            if(!p) return;
+
+            document.getElementById('form-titulo').innerText = "Editar Producto / Cuadro";
+            document.getElementById('prod-id').value = p.id;
+            document.getElementById('prod-nombre').value = p.nombre;
+            document.getElementById('prod-precio').value = p.precio;
+            document.getElementById('prod-categoria').value = p.categoria || "";
+            document.getElementById('foto-estado').innerText = "Conservando foto actual";
+            
+            const preview = document.getElementById('foto-preview');
+            preview.src = p.foto;
+            preview.classList.remove('hidden');
+            imagenBase64Temporal = "";
+
+            document.getElementById('modal-formulario').classList.remove('hidden');
+        }
+
+        function eliminarProducto(id) {
+            if(confirm("¿Estás seguro de que deseas eliminar este artículo del inventario?")) {
+                listaProductos = listaProductos.filter(p => p.id !== id);
+                actualizarPantalla();
+            }
+        }
+
+        function cerrarModal(idModal) {
+            document.getElementById(idModal).classList.add('hidden');
+        }
+    </script>
+</body>
+  </html>
